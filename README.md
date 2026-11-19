@@ -27,7 +27,7 @@ The presets are `5inch-6s`, `5inch-4s`, `7inch-6s`, `3inch-4s` and
 prints just the commands to paste. `analyse` reads a log once `blackbox_decode`
 has turned it into CSV.
 
-`review` on the deliberately broken dump in `tests/fixtures/`:
+`review` on the broken dump in `tests/fixtures/`:
 
 ```
 $ python -m bftune review tests/fixtures/example_diff.txt --preset 5inch-6s
@@ -48,19 +48,17 @@ against 5" 6S freestyle
 
 It exits non-zero when it finds an error, so it drops into a script.
 
-## Worth knowing
+## Notes
 
- - The motor speed estimate rests on one assumption: how far short of no-load
-   RPM the motors run with a prop on. The defaults, 0.35 hovering and 0.80 at
-   full throttle, spread the notch band wide on purpose, since a band that is
-   too narrow misses the noise and one that is too wide only costs a little
-   delay. `--twr` works the hover figure out from thrust-to-weight instead.
- - It does not generate PID values. Those depend on the frame, the motors and
-   how you want the quad to feel, none of which are in a spec sheet.
+ - The motor speed estimate rests on one guess: how far short of no-load RPM
+   the motors run with a prop on. The defaults are 0.35 hovering and 0.80 at
+   full throttle, and `--twr` works the hover figure out from thrust-to-weight
+   instead.
+ - It does not generate PID values, which depend on the frame, the motors and
+   how you want the quad to fly.
  - I wrote and tested it against Betaflight 4.4 dumps. The parser keeps setting
-   names it does not know rather than dropping them, but `plan` and `review`
-   rely on specific parameter names.
- - Change one thing at a time and keep a copy of a `diff all` that flew.
+   names it does not know, but `plan` and `review` rely on specific parameter
+   names.
 
 ## Tests
 

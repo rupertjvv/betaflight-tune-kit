@@ -1,22 +1,13 @@
 """
 Turning an airframe into a filter configuration you can paste into the CLI.
 
-Scope note, because it decides what this module does and does not do.
+Filter frequencies come from motor RPM, which comes from kV, voltage and prop
+loading, so they can be estimated from the build. PID values depend on the
+frame, the motors and how the pilot wants the quad to fly, so this leaves them
+at Betaflight's defaults.
 
-Filter frequencies follow from motor RPM, which follows from kV, voltage and
-prop loading. That is arithmetic, and it is what this generates.
-
-PID values do not work that way. They depend on frame stiffness, arm length,
-motor response, prop pitch, weight distribution and what the pilot wants the
-quad to feel like, none of which are in a spec sheet. Tools that print a PID
-table from a prop size are guessing, and a guess delivered in a fixed-width
-table reads as authority it has not earned. So this module does not generate
-PIDs. Betaflight's defaults are a genuinely good starting point, and the way
-to move off them is the sliders in the Configurator plus a blackbox log.
-
-What the filter plan changes is worth stating plainly too: it is a starting
-configuration, not a tune. It gets the notches looking in the right part of
-the spectrum so that the first flight produces a log worth reading.
+The settings are a starting point for a first flight. Check them against the
+log from that flight.
 """
 
 from . import dump
@@ -26,8 +17,7 @@ def filter_plan(frame, harmonics=3):
     """
     Filter settings for an airframe, as {setting: (value, reason)}.
 
-    Only settings there is a reason to move from default are included. A plan
-    that restates every default buries the few lines that matter.
+    Only settings that should move from their default are included.
     """
     low, high = frame.dyn_notch_range()
     plan = {}
@@ -136,10 +126,9 @@ def format_report(frame, plan):
 
     lines.append("")
     lines.append(_wrap(
-        "This is a starting configuration, not a tune. The load factors "
-        "behind the RPM estimates are assumptions, not measurements. Fly it, "
-        "log it, and check the peaks in the log against these numbers "
-        "before trusting them."))
+        "The load factors behind the RPM estimates are guesses, so treat "
+        "these numbers as a starting point and check them against the peaks "
+        "in a flight log."))
 
     if frame.aliasing_risk:
         lines.append("")

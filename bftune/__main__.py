@@ -67,11 +67,10 @@ def add_airframe_args(parser):
     group.add_argument("--bidir", action="store_true",
                        help="ESCs support bidirectional DShot")
     group.add_argument("--twr", type=float, metavar="RATIO",
-                       help="thrust-to-weight ratio. Derives the hover load "
-                            "from it, since thrust goes as the square of prop "
-                            "speed. Better than assuming a constant on a build "
-                            "that is unusually light or heavy. The default "
-                            "hover load corresponds to about %.0f:1"
+                       help="thrust-to-weight ratio, used to work out the "
+                            "hover load since thrust goes as the square of "
+                            "prop speed. The default hover load corresponds "
+                            "to about %.0f:1"
                             % airframe.TYPICAL_TWR)
     group.add_argument("--hover-load", type=float,
                        help="fraction of no-load RPM in a hover (default: "

@@ -6,23 +6,15 @@ Blackbox Explorer, turns that into CSV, and this reads the CSV:
 
     blackbox_decode LOG00001.BFL      # produces LOG00001.01.csv
 
-What comes out is one row per loop iteration with the gyro, the setpoint the
-PID controller was chasing, the individual P, I and D contributions and the
-motor outputs. Three questions can be answered from that which cannot be
-answered from a config file.
+Each row is one loop iteration with the gyro, the setpoint, the P, I and D
+terms and the motor outputs. From that it reports three things a config file
+cannot show:
 
-Where is the noise? An FFT of the gyro trace shows which frequencies are
-actually present, so the notch configuration can be checked against reality
-instead of against an estimate of motor RPM.
+ - the gyro spectrum, to check the notches against the actual noise peaks
+ - tracking error between gyro and setpoint
+ - how often the motors sit at the top of their range
 
-Is the quad following the sticks? Comparing gyro against setpoint gives
-tracking error and overshoot. That is what P and D are for.
-
-Is there any authority left? Motor outputs sitting at the top of their
-range mean the controller has run out of room, and no amount of PID tuning
-fixes a quad that is simply saturating.
-
-numpy is required here, and only here. The rest of the toolkit is stdlib.
+This module needs numpy. The rest of the toolkit is stdlib.
 """
 
 import csv
@@ -177,14 +169,10 @@ def peaks(freqs, magnitude, count=5, min_hz=30.0, floor_ratio=0.05):
     """
     The strongest local maxima in a spectrum.
 
-    Everything below min_hz is skipped: that end holds the quad's own
-    movement and the pilot's stick inputs, which are signal rather than noise
-    and would otherwise dominate every result.
-
-    Peaks below floor_ratio of the strongest one are dropped as well. Every
-    spectrum has local maxima all the way along it, most of them rounding
-    error, and reporting a 0.00 amplitude "peak" next to a real one invites
-    someone to go filtering empty spectrum.
+    Everything below min_hz is skipped, since that end holds the quad's own
+    movement and the pilot's stick inputs. Peaks below floor_ratio of the
+    strongest one are dropped as well, so rounding error is not reported as
+    a peak.
     """
     if np is None:
         raise MissingNumpy()
@@ -225,9 +213,8 @@ def tracking_report(log, axis="roll"):
     """
     How closely the quad followed the sticks on one axis.
 
-    Mean absolute error is the headline number. The 95th percentile is there
-    too, because a tune can track well on average and still overshoot badly
-    on the fast direction changes that are the whole point of looking.
+    Reports the mean absolute error and the 95th percentile, which picks up
+    overshoot on fast direction changes that the mean hides.
     """
     if np is None:
         raise MissingNumpy()
@@ -258,10 +245,9 @@ def saturation_report(log, motors=4, ceiling=0.97):
     """
     How often the motor outputs ran out of headroom.
 
-    A motor pinned at its maximum cannot be commanded any harder, so the
-    controller has lost authority on that corner regardless of what the PID
-    values are. Persistent saturation is a propulsion or weight problem
-    wearing a tuning problem's clothes.
+    A motor pinned at its maximum cannot be pushed any harder, so the
+    controller has lost authority on that corner whatever the PIDs are. If it
+    happens a lot, look at the props, motors or weight before the PIDs.
     """
     if np is None:
         raise MissingNumpy()

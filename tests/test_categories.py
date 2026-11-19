@@ -39,7 +39,7 @@ class TestCategorise(unittest.TestCase):
                          categories.OTHER)
 
     def test_first_matching_rule_wins(self):
-        # d_min_roll is a PID term, not a generic "motor" despite the prefix soup.
+        # d_min_roll is a PID term and has to land in PID.
         self.assertEqual(categories.categorise("d_min_roll"), categories.PID)
 
 

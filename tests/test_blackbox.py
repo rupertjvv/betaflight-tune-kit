@@ -1,9 +1,8 @@
 """
 Blackbox log analysis.
 
-The logs here are synthesised with known contents: a gyro trace built from a
-tone at a chosen frequency, so the spectrum can be checked against the answer
-rather than against a screenshot of another tool.
+The logs here are synthetic: a gyro trace built from a tone at a chosen
+frequency, so the spectrum has a known answer to check against.
 """
 
 import math

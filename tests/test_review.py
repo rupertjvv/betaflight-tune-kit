@@ -33,9 +33,7 @@ class TestRpmFilter(unittest.TestCase):
         self.assertEqual(finding.severity, review.ERROR)
 
     def test_the_fixture_trips_that_check(self):
-        # The example dump has the RPM filter on with dshot_bidir OFF, which
-        # is the single most common way to have no filtering while believing
-        # you do.
+        # The example dump has the RPM filter on with dshot_bidir OFF.
         findings = review.review(dump.parse_file(EXAMPLE))
         self.assertIsNotNone(find(findings, "no data"))
 
@@ -175,7 +173,7 @@ class TestDterm(unittest.TestCase):
 
 class TestFailsafe(unittest.TestCase):
 
-    def test_drop_is_noted_not_condemned(self):
+    def test_drop_is_only_a_note(self):
         tune = dump.parse("set failsafe_procedure = DROP")
         finding = find(review.review(tune), "failsafe")
         self.assertIsNotNone(finding)
@@ -340,11 +338,11 @@ class TestPlan(unittest.TestCase):
                      if f.severity == review.ERROR]
         self.assertEqual(remaining, [], msg=titles(remaining))
 
-    def test_report_mentions_that_it_is_a_starting_point(self):
+    def test_report_says_to_check_against_a_log(self):
         frame = PRESETS["5inch-6s"]
         report = plan.format_report(frame, plan.filter_plan(frame))
-        self.assertIn("starting configuration", report)
-        self.assertIn("not a tune", report)
+        self.assertIn("starting point", report)
+        self.assertIn("flight log", report)
 
 
 if __name__ == "__main__":

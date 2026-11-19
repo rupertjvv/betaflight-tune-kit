@@ -1,30 +1,22 @@
 """
 Working out where a given quad's motor noise will sit.
 
-Propeller noise is not spread evenly across the spectrum. It is concentrated
-at the motor rotation frequency and its harmonics, which is why Betaflight
-filters it with tracking notches rather than a fixed lowpass. Where those
-notches need to reach is decided by the motor's RPM range, and that follows
-from kV, pack voltage and how hard the props load the motor.
-
-The arithmetic here is deliberately plain:
+Propeller noise sits at the motor rotation frequency and its harmonics, which
+is why Betaflight uses tracking notches for it. The range those notches need
+to cover comes from the motor's RPM, and that follows from kV, pack voltage
+and how hard the props load the motor:
 
     no-load RPM      = kV * volts
     in-flight RPM    = no-load RPM * load factor
     fundamental Hz   = RPM / 60
     harmonic n Hz    = fundamental * n
 
-The one soft number is the load factor. A propeller is a load, so a motor
-never reaches its no-load speed in flight, and how far short it falls depends
-on the prop, the airframe and the air. It cannot be derived from a spec
-sheet, so it is an explicit, documented, adjustable assumption rather than
-something buried in a constant. The defaults below are conservative: they
-spread the band wider than a typical quad needs, because a notch range that
-is too wide costs a little filter delay, while one that is too narrow leaves
-the noise it was supposed to catch untouched.
+The load factor is the one guess. A motor never reaches its no-load speed
+with a prop on, and how far short it falls depends on the prop and the
+airframe, so it is a setting rather than a constant. The defaults lean wide,
+because a notch band that is too narrow misses noise.
 
-Nothing here replaces looking at a blackbox log. It gets you a sane starting
-configuration so the first flight is worth logging.
+The output is a starting point to check against a blackbox log.
 """
 
 import math
@@ -37,7 +29,7 @@ DYN_NOTCH_MAX_LIMIT = 1000
 # range; the top of the band is what the notches must still reach on a hard
 # punch out.
 #
-# The hover default is not free-floating: a fixed pitch propeller produces
+# The hover default comes from the thrust: a fixed pitch propeller produces
 # thrust roughly in proportion to the square of its speed, so a quad hovers
 # at the fraction of its full throttle speed that produces its own weight,
 #
@@ -74,16 +66,13 @@ def hover_load_for_twr(thrust_to_weight, full_load=FULL_LOAD):
 
         RPM_hover / RPM_full = sqrt(1 / TWR)
 
-    This is worth deriving rather than assuming because it moves a long way
-    across real builds. A heavy 7 inch at 3:1 hovers near half its full
-    speed; a light 5 inch at 9:1 hovers near a third of it, and puts its
-    hover noise a hundred Hz lower as a result. Guessing one number for both
-    puts the notch floor above the noise on the light one.
+    It changes a lot between builds. A heavy 7 inch at 3:1 hovers near half
+    its full speed, while a light 5 inch at 9:1 hovers near a third of it,
+    about a hundred Hz lower. One fixed number would put the notch floor
+    above the hover noise on the light one.
 
-    The square law is an approximation. It ignores the airflow the craft is
-    already sitting in and the way the motor's own efficiency moves across
-    its range, both of which push real hover RPM slightly above this. It is
-    still much closer than a constant.
+    The square law is an approximation. Inflow and motor efficiency both push
+    the real hover RPM slightly above it.
     """
     if thrust_to_weight <= 1:
         raise ValueError("thrust-to-weight must exceed 1, or it cannot hover")
@@ -206,15 +195,11 @@ class Airframe:
         """
         The dynamic notch band this airframe needs.
 
-        The bottom sits well under the hover fundamental. The margin is
-        generous on purpose and errs low: the load factor behind the hover
-        estimate is the softest number here, and a floor set above the real
-        hover noise leaves exactly the noise the notches exist for
-        unfiltered. Set it too low instead and the cost is only that the
-        notches have more range to search.
-
-        The top clears the full throttle fundamental, because a notch that
-        cannot reach the noise contributes delay and nothing else.
+        The bottom sits well under the hover fundamental, since the hover
+        load is the least certain number here and a floor above the real
+        hover noise would leave it unfiltered. A low floor only gives the
+        notches more range to search. The top clears the full throttle
+        fundamental with some headroom.
         """
         low = int(math.floor(self.hover_hz * margin))
         high = int(math.ceil(self.full_hz * headroom))

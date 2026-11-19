@@ -1,20 +1,15 @@
 """
 Checking a tune for the mistakes that are easy to make and hard to see.
 
-Betaflight will happily accept a configuration that cannot work. The RPM
-filter with bidirectional DShot switched off does nothing at all. A notch
-range that stops below the motor frequency filters empty spectrum. A pole
-count that does not match the motors puts every RPM notch at the wrong
-frequency. None of these produce an error, a warning, or anything visible in
-the Configurator: the quad just flies worse than it should and the reason is
-invisible until someone reads a blackbox log.
+Betaflight accepts some configurations that cannot work. The RPM filter with
+bidirectional DShot switched off does nothing. A notch range that stops below
+the motor frequency misses the noise. A pole count that does not match the
+motors puts every RPM notch at the wrong frequency. The Configurator shows no
+warning for any of these.
 
-Each finding says what is wrong, why it matters and what to do, because a
-warning that only names a parameter is not much use at the field.
-
-These are consistency checks against the airframe and against Betaflight's
-own requirements. They are not a judgement about whether a tune flies well,
-which is not a thing that can be decided from a config file.
+Each finding gives the problem, the reason and a fix. The checks compare the
+tune against the airframe and Betaflight's own requirements, and say nothing
+about how well it flies.
 """
 
 from .dump import MASTER
@@ -85,9 +80,8 @@ def _check_blackbox(tune, frame):
         findings.append(Finding(
             NOTE,
             "Blackbox logging is switched off",
-            "blackbox_device is %s. Everything past a starting configuration "
-            "depends on being able to see what the quad actually did, and "
-            "without a log the only instrument left is how it felt." % device,
+            "blackbox_device is %s, so there is no log to check filter "
+            "changes against." % device,
             "Set blackbox_device to whatever this board has, SDCARD or "
             "SPIFLASH, and log a flight before changing filters again.",
             "blackbox_device"))
@@ -97,9 +91,9 @@ def _check_blackbox(tune, frame):
     if rate is None or frame is None:
         return findings
 
-    # Nyquist: a peak at f needs better than 2f of sampling to exist in the
-    # log at all. Below that it does not merely look small, it folds down the
-    # spectrum and appears as a peak at the wrong frequency.
+    # Nyquist: a peak at f needs better than 2f of sampling to show up in the
+    # log. Below that it folds down the spectrum and appears at the wrong
+    # frequency.
     needed = 2.0 * frame.full_hz
     if rate < needed:
         findings.append(Finding(
@@ -107,9 +101,8 @@ def _check_blackbox(tune, frame):
             "Log rate is too low to see this quad's own noise",
             "The blackbox is sampling near %.0f Hz, but the motors reach "
             "about %.0f Hz at full throttle, which needs more than %.0f Hz to "
-            "record at all. Below that the peak does not just come out quiet, "
-            "it folds down the spectrum and shows up at a frequency that is "
-            "not there. Assumes an %d Hz gyro."
+            "record. Below that it folds down the spectrum and shows up at the "
+            "wrong frequency. Assumes an %d Hz gyro."
             % (rate, frame.full_hz, needed, ASSUMED_GYRO_HZ),
             "Lower blackbox_sample_rate, which logs more often, until the "
             "rate clears %.0f Hz." % needed,
@@ -302,8 +295,8 @@ def _check_lowpass(tune):
             "This is sometimes done deliberately on a very clean build "
             "running the RPM filter, but it leaves nothing between broadband "
             "motor noise and the PID loop.",
-            "Deliberate on a clean build with the RPM filter working. Worth "
-            "confirming against a log if it was not.",
+            "Fine on a clean build with the RPM filter working. Otherwise "
+            "check a log before leaving it off.",
             "gyro_lpf1_static_hz"))
 
     return findings
@@ -354,12 +347,10 @@ def _check_failsafe(tune):
         return [Finding(
             NOTE,
             "Failsafe is set to drop",
-            "failsafe_procedure is %s, so the quad cuts motors on signal "
-            "loss. That is the right choice for a bando or close range "
-            "freestyle, and the wrong one if it is ever out of gliding "
-            "distance." % procedure,
-            "Deliberate for most freestyle. Worth revisiting for anything "
-            "flown far from you.",
+            "failsafe_procedure is %s, so the quad cuts its motors on signal "
+            "loss and falls wherever it is." % procedure,
+            "Fine for close range freestyle. Change it for anything flown "
+            "far from you.",
             "failsafe_procedure")]
 
     return []

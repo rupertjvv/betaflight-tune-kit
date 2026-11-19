@@ -2,14 +2,12 @@
 Grouping setting names into the things a pilot actually thinks about.
 
 Betaflight has well over 500 settings and a `diff all` between two tunes can
-easily run to fifty lines. Sorting them into PID, filter, rate and so on is
-what turns that into something readable.
+run to fifty lines. Sorting them into PID, filter, rate and so on makes that
+readable.
 
-Classification is by pattern, not by a fixed list of names. Parameters get
-renamed between releases and new ones appear every version, so a list would
-silently mis-sort a dump from any firmware other than the one it was written
-against. Patterns survive that, and anything genuinely unrecognised lands in
-"other" where it is still shown rather than quietly dropped.
+Names are matched by pattern, because parameters get renamed between releases
+and a fixed list would mis-sort dumps from other firmware versions. Anything
+unrecognised goes in "other" so it is still shown.
 """
 
 import re
